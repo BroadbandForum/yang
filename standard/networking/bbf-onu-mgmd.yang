@@ -1,0 +1,1445 @@
+module bbf-onu-mgmd {
+  yang-version 1.1;
+  namespace "urn:bbf:yang:bbf-onu-mgmd";
+  prefix bbf-onu-mgmd;
+
+  import bbf-onus {
+    prefix bbf-onus;
+  }
+  import bbf-onu-mgmd-profiles {
+    prefix bbf-onu-mgmd-prof;
+  }
+  import bbf-onu-management {
+    prefix bbf-onum;
+  }
+  import bbf-onu-interfaces {
+    prefix bbf-onu-if;
+  }
+  import bbf-onu-if-type {
+    prefix bbf-onuift;
+  }
+  import bbf-yang-types {
+    prefix bbf-yang;
+  }
+  import ietf-inet-types {
+    prefix inet;
+  }
+  import ietf-yang-types {
+    prefix yang;
+  }
+
+  organization
+    "Broadband Forum <https://www.broadband-forum.org>
+     Access Work Area";
+  contact
+    "Comments or questions about this Broadband Forum YANG module
+     should be directed to <mailto:info@broadband-forum.org>.
+
+     Editor:      Robert Peschi, Nokia
+
+     PS Leader:   Joey Boyd, Adtran
+
+     PS Leader:   Sven Ooghe, Nokia
+
+     WA Director: Marta Seda, Calix
+
+     WA Director: Herman Verbueken, Nokia";
+  description
+    "This module contains a collection of YANG definitions for
+     supporting the Broadband Forum requirements on the management of
+     Optical Network Units (ONUs).
+
+     Specifically, this module contains a collection of YANG
+     definitions for supporting the Multicast Group Membership
+     Discovery (MGMD) Protocols. In particular, it describes data
+     nodes used for managing the Internet Group Management Protocol
+     (IGMP) and the Multicast Listener Discovery (MLD) protocol in
+     systems that act as a multicast proxy, snooper, or a snooper with
+     proxy reporting.
+
+     The baseline for this module is
+     - bbf-mgmd (and submodules), TR-383 Amendment 11.
+     - bbf-mgmd-common, TR-383 Amendment 11.
+
+     Copyright (c) 2026, Broadband Forum
+
+     Redistribution and use in source and binary forms, with or
+     without modification, are permitted provided that the following
+     conditions are met:
+
+     1. Redistributions of source code must retain the above copyright
+        notice, this list of conditions and the following disclaimer.
+
+     2. Redistributions in binary form must reproduce the above
+        copyright notice, this list of conditions and the following
+        disclaimer in the documentation and/or other materials
+        provided with the distribution.
+
+     3. Neither the name of the copyright holder nor the names of its
+        contributors may be used to endorse or promote products
+        derived from this software without specific prior written
+        permission.
+
+     THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+     CONTRIBUTORS \"AS IS\" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+     INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+     MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+     DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+     CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+     SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+     NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+     LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+     CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+     STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+     ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+     ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+     The above license is used as a license under copyright only.
+     Please reference the Forum IPR Policy for patent licensing terms
+     <https://www.broadband-forum.org/ipr-policy>.
+
+     Any moral rights which are necessary to exercise under the above
+     license grant are also deemed granted under this license.
+
+     This version of this YANG module is part of TR-505; see
+     the TR itself for full legal notices.";
+
+  revision 2026-12-14 {
+    description
+      "Issue 1.
+       * Approval Date:    2026-12-14.
+       * Publication Date: 2026-12-14.";
+    reference
+      "TR-505: ONU Management at Scale
+               <https://www.broadband-forum.org/technical/download/
+                        TR-505.pdf>";
+  }
+
+  feature multicast-cac {
+    description
+      "Multicast Connection Admission Control (CAC) functionality is
+       supported.";
+  }
+
+  feature multicast-package {
+    description
+      "Multicast packages, i.e., a package of multicast channels, are
+       supported.";
+  }
+
+  feature mgmd-group-ip-range {
+    description
+      "Indicates support for the configuration of a range of multicast
+       group IP addresses.";
+  }
+
+  feature static-multicast-host-associations {
+    description
+      "The system supports static associations of multicast hosts to
+       the tree of a multicast channel. The existence of a static
+       association is controlled via configuration and not via dynamic
+       IGMP or MLD protocol messages.";
+  }
+
+  identity mgmd-mode {
+    description
+      "Defines the MGMD mode. The MGMD mode specifies how IGMP/MLD
+       messages are processed to manage a multicast tree within the
+       context of a Layer 2 forwarder.";
+  }
+
+  identity proxy {
+    base mgmd-mode;
+    description
+      "A proxy device performing IGMP/MLD-based forwarding has a
+       single upstream interface (at a particular moment in time) and
+       one or more downstream interfaces. The upstream interface (in
+       the direction of the root of the multicast tree) performs the
+       host portion of IGMP/MLD protocol and the downstream direction
+       (away from the direction of the root of the multicast tree)
+       performs the router portion of the IGMP/MLD protocol.";
+    reference
+      "RFC 4605";
+  }
+
+  identity snoop-transparent {
+    base mgmd-mode;
+    description
+      "A transparent snooper that forwards IGMP/MLD Membership Reports
+       only to those ports where multicast routers are attached.";
+    reference
+      "RFC 4541";
+  }
+
+  identity snoop-with-proxy-reporting {
+    base mgmd-mode;
+    description
+      "A snooper with proxy-reporting capability will perform report
+       summarization and MGMD Membership Query suppression in order to
+       reduce the load on the upstream multicast router.";
+    reference
+      "RFC 4541 Section 2.1.1 - bullet 2";
+  }
+
+  identity unmatched-join-processing {
+    description
+      "When an MGMD Membership Report is received, and it requests to
+       join a group address for which there is no configuration data
+       in the system, then there are various alternative ways on how
+       to process the request.";
+    reference
+      "TR-101i2 R-238";
+  }
+
+  identity unmatched-join-discard {
+    base unmatched-join-processing;
+    description
+      "When an MGMD Membership Report is received, and it requests to
+       join a group address for which there is no configuration data
+       in the system, then the system will discard the request.";
+    reference
+      "TR-101i2 R-238";
+  }
+
+  identity unmatched-join-forward {
+    base unmatched-join-processing;
+    description
+      "When an MGMD Membership Report is received, and it requests to
+       join a group address for which there is no configuration data
+       in the system, then the system will forward the MGMD message as
+       regular data.";
+    reference
+      "TR-101i2 R-238";
+  }
+
+  identity unmatched-join-snoop-or-proxy {
+    base unmatched-join-processing;
+    description
+      "When an MGMD Membership Report is received, and it requests to
+       join a group address for which there is no configuration data
+       in the system, then the system will still perform the
+       transparent snooper, snooper with proxy-reporting, or proxy
+       function and manage a multicast tree for it.";
+  }
+
+  grouping mgmd-interface-to-hosts-receive-state {
+    description
+      "Data nodes used for monitoring the Internet Group Management
+       Protocol (IGMP) and the Multicast Listener Discovery (MLD)
+       protocol on interfaces that connect a system to a multicast
+       host.";
+    leaf in-successful-join-requests {
+      type yang:counter32;
+      units "messages";
+      description
+        "Counts the total number of successful join requests received
+         from hosts connected to the interface. This includes new
+         joins (which make a new connection) and re-joins (which
+         already have a connection).
+
+         For MGMD version 2 it counts the number of Membership Report
+         messages that resulted in a successful join.
+
+         MGMD version 3 defines a Membership Report message to contain
+         multiple group records. Within a group record there is a
+         parameter 'multicast address' and a list of 'source
+         addresses'. A tree is managed per (multicast address, source
+         address) pair. Hence a join is a request that requests
+         associating the interface to a tree. In case one Membership
+         Report message results in requests for associating the
+         interface to N trees, then this corresponds to N joins. For
+         MGMD version 3 the counter result in-successful-join-requests
+         counts the number of joins that in successfully associating
+         the interface to a tree.";
+      reference
+        "TR-101i2 R-217 - 'Per port, per multicast VLAN counters',
+         item 1";
+    }
+  }
+
+  grouping multicast-vpn-config {
+    description
+      "A grouping of multicast VPN configuration data nodes.";
+    list multicast-vpn {
+      key "name";
+      description
+        "Multicast Virtual Private Network (VPN). A multicast VPN
+         defines the context of the multicast service. A service
+         operator may choose to configure a single multicast VPN or
+         multiple multicast VPN (e.g., open access environment).";
+      leaf name {
+        type bbf-yang:string-ascii64;
+        description
+          "The name associated with a particular multicast VPN
+           (service context).";
+      }
+      leaf mode {
+        type identityref {
+          base mgmd-mode;
+        }
+        description
+          "Identifies the MGMD mode to be applied for this VPN. The
+           MGMD mode specifies how IGMP/MLD messages are processed to
+           manage a multicast tree within the context of a Layer 2
+           forwarder.
+
+           Note that the MLD protocol is also used in the context of
+           some special IPv6 multicast addresses that are used in
+           specific IPv6 protocols such as the Neighbor Discovery
+           protocol. This mode does not affect the processing of MLD
+           messages for these specific multicast addresses. I.e., it
+           does not affect the processing of MLD messages for the
+           all-nodes multicast address, nor for solicited-node
+           multicast addresses (addresses derived from a unicast
+           address).";
+      }
+      leaf multicast-proxy-profile-name {
+        when "../mode = 'bbf-onu-mgmd:proxy'" {
+          description
+            "Data node relevant only when in 'proxy' mode.";
+        }
+        if-feature "bbf-onu-mgmd-prof:mgmd-proxy";
+        type leafref {
+          path "/bbf-onus:onus/bbf-onu-mgmd-prof:multicast"
+             + "/bbf-onu-mgmd-prof:mgmd/bbf-onu-mgmd-prof:"
+             + "multicast-proxy-profile/bbf-onu-mgmd-prof:name";
+        }
+        description
+          "A reference to a MGMD proxy profile.";
+      }
+      leaf multicast-snoop-transparent-profile-name {
+        when "../mode = 'bbf-onu-mgmd:snoop-transparent'" {
+          description
+            "Data node relevant only when in 'snoop-transparent'
+             mode.";
+        }
+        if-feature "bbf-onu-mgmd-prof:mgmd-snoop-transparent";
+        type leafref {
+          path
+            "/bbf-onus:onus/bbf-onu-mgmd-prof:multicast"
+          + "/bbf-onu-mgmd-prof:mgmd/bbf-onu-mgmd-prof:"
+          + "multicast-snoop-transparent-profile/bbf-onu-mgmd-prof:"
+          + "name";
+        }
+        description
+          "A reference to a MGMD snoop transparent profile.";
+      }
+      leaf multicast-snoop-with-proxy-reporting-profile-name {
+        when "../mode = 'bbf-onu-mgmd:snoop-with-proxy-reporting'" {
+          description
+            "Data node relevant only when in 'snoop-with-proxy
+             -reporting' mode.";
+        }
+        if-feature
+          "bbf-onu-mgmd-prof:mgmd-snoop-with-proxy-reporting";
+        type leafref {
+          path "/bbf-onus:onus/bbf-onu-mgmd-prof:multicast"
+             + "/bbf-onu-mgmd-prof:mgmd/bbf-onu-mgmd-prof:"
+             + "multicast-snoop-with-proxy-reporting-profile"
+             + "/bbf-onu-mgmd-prof:name";
+        }
+        description
+          "A reference to a MGMD snoop with proxy reporting profile.";
+      }
+      leaf ip-version {
+        type inet:ip-version;
+        description
+          "The IP version identifies the type of IP addresses used
+           within this VPN.";
+      }
+      choice ip-to-host {
+        when "mode = 'bbf-onu-mgmd:proxy' or mode = 'bbf-onu-mgmd:"
+           + "snoop-with-proxy-reporting'" {
+          description
+            "Data node relevant only when in 'proxy' mode or when in
+             'snoop-with-proxy-reporting' mode.";
+        }
+        description
+          "Provides the mechanism to add IP addressing information to
+           the VPN. This data, if configured, shall be used in MGMD
+           Membership Query messages sent on host interfaces. If not
+           configured then the proxy or snooper with proxy reporting
+           will generate MGMD Membership Query messages with the IP
+           address 0.0.0.0 or the equivalent for IPv6.";
+        case ip-address {
+          leaf ipv4-address {
+            when "../ip-version = 'ipv4'" {
+              description
+                "Data node relevant only with IPv4.";
+            }
+            type inet:ipv4-address;
+            description
+              "The IPv4 address to be used as source IP address in
+               MGMD Membership Query messages when mode is proxy or
+               snoop-with-proxy-reporting.";
+          }
+        }
+      }
+      leaf unmatched-join-processing {
+        type identityref {
+          base unmatched-join-processing;
+        }
+        description
+          "This attribute specifies the multicast VPN behavior when
+           the system receives a join for a multicast channel for
+           which there is no explicit configuration in the
+           'multicast-channel' list.
+
+           When no multicast package is associated to a particular
+           multicast interface to a host, then an unmatched join is a
+           join on such an interface for a group address that is not
+           configured in the 'multicast-channel' list.
+
+           When a multicast package is associated to a particular
+           multicast interface to a host, then this package controls
+           authorization for all multicast channels for which there is
+           explicit configuration in the 'multicast-channel' list.
+           This means, a join for a multicast channel that exists in
+           the 'multicast-channel' list and is not part of the host's
+           package is never granted. Also in this case this leaf
+           controls the processing of joins for group addresses for
+           which there is no explicit configuration in the
+           'multicast-channel' list.
+
+           This feature is useful in wholesale environments where
+           group address authorization is performed elsewhere. The
+           value of 'unmatched-join-discard' specifies that the
+           multicast switch will silently discard the unauthorized
+           joins; the other values specify how the multicast switch
+           shall process the unauthorized joins.";
+        reference
+          "TR-101i2 R-238";
+      }
+      leaf network-interface-for-unmatched-reports {
+        when "../unmatched-join-processing = 'bbf-onu-mgmd:"
+           + "unmatched-join-snoop-or-proxy'" {
+          description
+            "This data node is provided at the condition that the
+             system shall process unmatched MGMD Membership Reports
+             according to its configured mode.";
+        }
+        type leafref {
+          path "../bbf-onu-mgmd:multicast-network-interface"
+             + "/bbf-onu-mgmd:name";
+        }
+        description
+          "The multicast network interface involved for multicast
+           group addresses for which there is no specific
+           configuration. It is the interface that is used to send
+           MGMD Membership Reports, and inherent it is also the
+           interface from which the system will receive the related
+           multicast frames.";
+      }
+      list multicast-interface-to-host {
+        key "name";
+        description
+          "Configuration data for multicast interfaces to hosts. A
+           multicast interface to a host is connecting a MGMD host to
+           the multicast switch. A multicast interface to a host is
+           characterized by the need to perform some checks before
+           granting requests to join a multicast address.";
+        leaf name {
+          type bbf-yang:string-ascii64;
+          must
+            '(count(../../bbf-onu-mgmd:multicast-network-interface'
+          + '[bbf-onu-mgmd:name = current()]) = 0)' {
+            error-message
+              "The name of a multicast interface to host can not be "
+            + "the name of a multicast network interface.";
+            description
+              "Only allow unique names over both the list of
+               multicast to network interfaces and the multicast
+               interfaces to host.";
+          }
+          description
+            "The name of the multicast interface to a host.";
+        }
+        leaf host-service-subscription-profile-name {
+          if-feature
+            "bbf-onu-mgmd-prof:mgmd-proxy or "
+          + "bbf-onu-mgmd-prof:mgmd-snoop-transparent or "
+          + "bbf-onu-mgmd-prof:mgmd-snoop-with-proxy-reporting";
+          type leafref {
+            path "/bbf-onus:onus/bbf-onu-mgmd-prof:multicast"
+               + "/bbf-onu-mgmd-prof:mgmd/bbf-onu-mgmd-prof:"
+               + "host-service-subscription-profile"
+               + "/bbf-onu-mgmd-prof:name";
+          }
+          description
+            "A reference to a multicast host interface profile.";
+        }
+        leaf-list multicast-package {
+          if-feature "bbf-onu-mgmd:multicast-package";
+          type leafref {
+            path "../../bbf-onu-mgmd:multicast-package"
+               + "/bbf-onu-mgmd:name";
+          }
+          description
+            "References the packages of multicast channels to which
+             the host has a subscription. If a non-empty leaf-list is
+             associated to a multicast interface to a host, the
+             subscriber is only authorized to access the multicast
+             channels of each of the packages listed, under the
+             access condition described in each package. An empty
+             leaf-list means that the subscriber is not allowed to
+             access any multicast stream. A multicast interface to a
+             host with a non-existing leaf-list means the subscriber
+             is authorized to access to any multicast channels of
+             the VPN.";
+        }
+        leaf-list static-branch {
+          if-feature
+            "bbf-onu-mgmd:static-multicast-host-associations";
+          type leafref {
+            path "../../bbf-onu-mgmd:multicast-channel"
+               + "/bbf-onu-mgmd:name";
+          }
+          description
+            "The multicast channels that are associated to the host
+             interface by configuration. The host will permanently
+             receive the multicast frames (video traffic) of these
+             multicast channels, i.e., without dynamically requesting
+             it via IGMP or MLD protocol messages.";
+        }
+      }
+      list multicast-network-interface {
+        key "name";
+        description
+          "The network topology dependent configuration data a
+           multicast switch needs to reach MGMD routers. This
+           basically provides the list of network interfaces via which
+           it can reach them and in case the multicast switch acts as
+           a proxy or as a snooper with proxy reporting it also
+           provides the IP address.";
+        leaf name {
+          type bbf-yang:string-ascii64;
+          description
+            "The name of the multicast network interface.";
+        }
+        choice multicast-transport {
+          description
+            "Provides the various choices for how multicast traffic
+             can be distributed up to the multicast switch.";
+          case single-uplink {
+            container single-uplink-interface-data {
+              description
+                "Contains the data for when the multicast has a
+                 single VLAN sub-interface as network interface.";
+            }
+          }
+        }
+      }
+      list multicast-channel {
+        key "name";
+        unique "ipv4/group-ipv4-address ipv4/source-ipv4-address";
+        unique "ipv6/group-ipv6-address ipv6/source-ipv6-address";
+        description
+          "Management information of multicast channels for Any Source
+           Multicast (ASM) and Source Specific Multicast (SSM) mode of
+           operations. Multicast channels are uniquely identified by
+           the source and multicast group IP address.";
+        leaf name {
+          type bbf-yang:string-ascii64;
+          description
+            "The name associated with a particular multicast
+             channel.";
+        }
+        leaf network-interface {
+          type leafref {
+            path "../../bbf-onu-mgmd:multicast-network-interface"
+               + "/bbf-onu-mgmd:name";
+          }
+          description
+            "The multicast network interface on which the multicast
+             channel is received.";
+        }
+        container ipv4 {
+          when "../../ip-version = 'ipv4'" {
+            description
+              "Container relevant only with IPv4.";
+          }
+          description
+            "Container for all IPv4 dependent configuration data.";
+          leaf source-ipv4-address {
+            type inet:ipv4-address;
+            description
+              "The source IP address of the multicast channel. A value
+               '0.0.0.0' is used in the ASM mode of operation. A value
+               different of '0.0.0.0' is used in the SSM mode of
+               operation.";
+          }
+          leaf group-ipv4-address {
+            type inet:ipv4-address;
+            description
+              "The group IP address of the multicast channel.";
+          }
+          leaf group-ipv4-address-end {
+            if-feature "bbf-onu-mgmd:mgmd-group-ip-range";
+            type inet:ipv4-address;
+            description
+              "If the leaf 'group-ipv4-address-end' is not present,
+               then the configuration is for a single group address as
+               specified in the leaf 'group-ipv4-address'.
+
+               A 'group-ipv4-address-end' with a value lower than the
+               leaf 'group-ipv4-address' is invalid.
+
+               A 'group-ipv4-address-end' with a value greater that
+               the 'group-ipv4-address' is valid and then the
+               configurations for all the group addresses starting
+               from 'group-ipv4-address' up to and including the
+               'group-ipv4-address-end'.";
+          }
+        }
+        container ipv6 {
+          when "../../ip-version = 'ipv6'" {
+            description
+              "Container relevant only with IPv6.";
+          }
+          description
+            "Container for all IPv6 dependent configuration data.";
+          leaf source-ipv6-address {
+            type inet:ipv6-address;
+            description
+              "The source IP address of the multicast channel. A value
+               '::' is used in the ASM mode of operation. A value
+               different of '::' is used in the SSM mode of
+               operation.";
+          }
+          leaf group-ipv6-address {
+            type inet:ipv6-address;
+            description
+              "The group IP address of the multicast channel.";
+          }
+          leaf group-ipv6-address-end {
+            if-feature "bbf-onu-mgmd:mgmd-group-ip-range";
+            type inet:ipv6-address;
+            description
+              "If the leaf 'group-ipv6-address-end' is not present,
+               then the configuration is for a single group address as
+               specified in the leaf 'group-ipv6-address'.
+
+               A 'group-ipv6-address-end' with a value lower than the
+               leaf 'group-ipv6-address' is invalid.
+
+               A 'group-ipv6-address-end' with a value greater that
+               the 'group-ipv6-address' is valid and then the
+               configuration is for all the group addresses starting
+               from 'group-ipv6-address' up to and including the
+               'group-ipv6-address-end'.";
+          }
+        }
+        leaf channel-rate {
+          if-feature "bbf-onu-mgmd:multicast-cac";
+          type uint32;
+          units "kilobits per second";
+          description
+            "The bandwidth of the multicast channel to be used at
+             CAC.";
+        }
+      }
+      list multicast-package {
+        if-feature "bbf-onu-mgmd:multicast-package";
+        key "name";
+        description
+          "Each entry contains the information related to a multicast
+           package, i.e., a package of multicast channels.";
+        leaf name {
+          type bbf-yang:string-ascii64;
+          description
+            "The name of a multicast package.";
+        }
+        list multicast-channel-admission-control {
+          key "multicast-channel-name";
+          description
+            "A list containing admission control data per multicast
+             channel.";
+          leaf multicast-channel-name {
+            type leafref {
+              path "../../../bbf-onu-mgmd:multicast-channel"
+                 + "/bbf-onu-mgmd:name";
+            }
+            description
+              "The name of the multicast channel.";
+          }
+          leaf access-right {
+            type enumeration {
+              enum enabled {
+                description
+                  "This multicast channel is allowed to be watched.";
+              }
+              enum preview {
+                description
+                  "This multicast channel is allowed to be
+                   previewed.";
+              }
+              enum disabled {
+                description
+                  "This multicast channel is not allowed to be
+                   joined.";
+              }
+            }
+            description
+              "Defines the type of permission for hosts to access this
+               multicast channel.";
+          }
+          container access-parameters {
+            description
+              "Access parameters for a multicast channel.";
+            leaf preview-parameter {
+              when "../../access-right = 'preview'" {
+                description
+                  "Data node relevant only when access rights are in
+                   preview mode.";
+              }
+              if-feature "bbf-onu-mgmd-prof:multicast-preview";
+              type leafref {
+                path "/bbf-onus:onus/bbf-onu-mgmd-prof:multicast"
+                   + "/bbf-onu-mgmd-prof:mgmd/bbf-onu-mgmd-prof:"
+                   + "preview-parameters-profile/bbf-onu-mgmd-prof:"
+                   + "name";
+              }
+              description
+                "The preview parameters setting for this multicast
+                 channel.";
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // standalone instance
+
+  augment "/bbf-onus:onus/bbf-onum:onu"
+        + "/bbf-onum:data-stand-alone-instance" {
+    description
+      "Intended for a stand-alone ONU instance (i.e., that does not
+       rely on any template).
+
+       Augments the ONU's 'data' container.";
+    container multicast {
+      description
+        "Multicast configuration.";
+      container mgmd {
+        description
+          "MGMD configuration, i.e., configuration related to the IGMP
+           and/or MLD protocols.";
+        uses multicast-vpn-config {
+          refine "multicast-vpn/ip-to-host/ip-address/ipv4-address" {
+            default "0.0.0.0";
+          }
+          refine "multicast-vpn"
+               + "/network-interface-for-unmatched-reports" {
+            mandatory true;
+          }
+          refine "multicast-vpn/multicast-interface-to-host"
+               + "/host-service-subscription-profile-name" {
+            mandatory true;
+          }
+          refine "multicast-vpn/multicast-network-interface"
+               + "/multicast-transport" {
+            mandatory true;
+          }
+          refine "multicast-vpn/multicast-channel/network-interface" {
+            mandatory true;
+          }
+          refine "multicast-vpn/multicast-channel/ipv4"
+               + "/source-ipv4-address" {
+            default "0.0.0.0";
+          }
+          refine "multicast-vpn/multicast-channel/ipv4"
+               + "/group-ipv4-address" {
+            mandatory true;
+          }
+          refine "multicast-vpn/multicast-channel/ipv6"
+               + "/source-ipv6-address" {
+            default "::";
+          }
+          refine "multicast-vpn/multicast-channel/ipv6"
+               + "/group-ipv6-address" {
+            mandatory true;
+          }
+          refine "multicast-vpn/multicast-channel/channel-rate" {
+            default "0";
+          }
+          refine "multicast-vpn/multicast-package"
+               + "/multicast-channel-admission-control/access-right" {
+            default "enabled";
+          }
+          augment "multicast-vpn/multicast-interface-to-host" {
+            description
+              "Augments, in the context of an ONU instance, data to
+               the multicast interface to a host.";
+            leaf vlan-sub-interface {
+              type leafref {
+                path "../../../../../bbf-onu-if:interfaces"
+                   + "/bbf-onu-if:interface/bbf-onu-if:name";
+              }
+              must
+                "derived-from-or-self(../../../../../bbf-onu-if:"
+              + "interfaces/bbf-onu-if:interface[bbf-onu-if:name = "
+              + "current()]/bbf-onu-if:type, 'bbf-onuift:"
+              + "vlan-sub-interface')" {
+                error-message
+                  "The referenced interface must have the type "
+                + "vlan-sub-interface.";
+                description
+                  "The interface must be of the type
+                   'vlan-sub-interface'.";
+              }
+              mandatory true;
+              description
+                "The VLAN sub-interface on a host interface.";
+            }
+          }
+          augment "multicast-vpn/multicast-network-interface"
+                + "/multicast-transport/single-uplink"
+                + "/single-uplink-interface-data" {
+            description
+              "Augments, in the context of an ONU instance, data to
+               the multicast network interface when a single transport
+               uplink is used.";
+            leaf vlan-sub-interface {
+              type leafref {
+                path "../../../../../../bbf-onu-if:interfaces"
+                   + "/bbf-onu-if:interface/bbf-onu-if:name";
+              }
+              must
+                "derived-from-or-self(../../../../../../bbf-onu-if:"
+              + "interfaces/bbf-onu-if:interface[bbf-onu-if:name = "
+              + "current()]/bbf-onu-if:type, 'bbf-onuift:"
+              + "vlan-sub-interface')" {
+                error-message
+                  "The referenced interface must have the type "
+                + "vlan-sub-interface.";
+                description
+                  "The single uplink via which the multicast traffic
+                   enters the switch shall be a VLAN sub-interface on
+                   a network interface.";
+              }
+              mandatory true;
+              description
+                "The VLAN sub-interface via which the multicast
+                 channel is distributed to the multicast switch.";
+            }
+          }
+        }
+      }
+    }
+    container multicast-state {
+      config false;
+      description
+        "State data nodes associated with multicast.";
+      container mgmd {
+        description
+          "MGMD state data, i.e., operational data related to the IGMP
+           and/or MLD protocols.";
+        list multicast-vpn {
+          key "name";
+          description
+            "Multicast Virtual Private Network (VPN). A VPN defines
+             the multicast service context.";
+          leaf name {
+            type bbf-yang:string-ascii64;
+            description
+              "The name associated with a particular multicast VPN
+               (service context).";
+          }
+          leaf mode {
+            type identityref {
+              base mgmd-mode;
+            }
+            mandatory true;
+            description
+              "Identifies the MGMD mode to be applied for this VPN.
+               The MGMD mode specifies how MGMD protocol messages are
+               processed to manage a multicast tree within the context
+               of a Layer 2 forwarder.";
+          }
+          list multicast-interface-to-host {
+            key "name";
+            description
+              "Multicast interface to a host state data. A multicast
+               interface to a host is connecting a MGMD host to the
+               multicast switch.";
+            leaf name {
+              type bbf-yang:string-ascii64;
+              description
+                "The name of the multicast interface to a host.";
+            }
+            container interface-to-host-rx-state-data {
+              description
+                "Contains all the counters for received MGMD messages
+                 when the multicast switch operates as a proxy, a
+                 snooper or a snooper with proxy reporting.";
+              uses mgmd-interface-to-hosts-receive-state;
+            }
+            leaf multicast-rate-limit-exceeded-count {
+              if-feature "bbf-onu-mgmd:multicast-cac";
+              type yang:counter32;
+              units "messages";
+              description
+                "Counts the number of joins that did, or would have,
+                 exceeded the multicast rate limit, whether accepted
+                 or denied.";
+            }
+            leaf current-multicast-bw-delivered {
+              if-feature "bbf-onu-mgmd:multicast-cac";
+              type uint32;
+              units "kilobits per second";
+              description
+                "The device's best effort estimate of the actual
+                 bandwidth currently being delivered or used.";
+            }
+          }
+          list multicast-network-interface {
+            key "name";
+            description
+              "Multicast network interface state data. A multicast
+               network interface is connecting the multicast switch to
+               a MGMD router.";
+            leaf name {
+              type bbf-yang:string-ascii64;
+              description
+                "The name of the multicast network interface.";
+            }
+            choice multicast-transport {
+              mandatory true;
+              description
+                "Provides the various choices for how multicast
+                 traffic can be distributed up to the multicast
+                 switch.";
+              case single-uplink {
+                container
+                  single-uplink-interface-to-router-state-data {
+                  description
+                    "Identifies the VLAN sub-interface via which the
+                     multicast traffic is received in the multicast
+                     switch, and contains all the counters for
+                     generated and received MGMD messages when the
+                     multicast switch operates as a proxy, has a
+                     single VLAN sub-interface as network interface,
+                     and acts as a multicast host for this
+                     interface.";
+                  leaf vlan-sub-interface {
+                    type leafref {
+                      path "../../../../../../bbf-onu-if:"
+                         + "interfaces-state/bbf-onu-if:interface"
+                         + "/bbf-onu-if:name";
+                    }
+                    description
+                      "The VLAN sub-interface via which the multicast
+                       channel is received in the multicast switch.";
+                  }
+                }
+              }
+            }
+          }
+          list active-channel {
+            key "source-address group-address";
+            description
+              "The active multicast channels state data. Active
+               channels are those for which the system maintains a
+               multicast tree. This includes the multicast channels
+               with static branches.";
+            leaf source-address {
+              type inet:ip-address;
+              description
+                "The source IP Address of the active multicast
+                 channel. The IPv4 address '0.0.0.0' or IPv6 address
+                 '::' is used for ASM mode of operation.";
+            }
+            leaf group-address {
+              type inet:ip-address;
+              description
+                "The group IP Address of the active multicast
+                 channel.";
+              reference
+                "RFC 5519 Section 5 - mgmdHostCacheAddress";
+            }
+            leaf name {
+              type bbf-yang:string-ascii64;
+              description
+                "The name that identifies the multicast channel with
+                 this source- and group-address in the configuration
+                 data, if any.
+
+                 In case the 'unmatched-join-processing' mode of
+                 operation is used it can happen that an active
+                 multicast tree is built for a not configured source
+                  / group address combination. In that case the
+                 name will be the empty string ''.";
+            }
+            leaf multicast-network-interface {
+              type leafref {
+                path "../../bbf-onu-mgmd:multicast-network-interface"
+                   + "/bbf-onu-mgmd:name";
+              }
+              description
+                "The multicast network interface via which the
+                 multicast channel is received.";
+            }
+            leaf number-active-interfaces-to-hosts {
+              type uint32;
+              description
+                "The total number of interfaces to hosts associated to
+                 the tree of the multicast channel.";
+            }
+            list multicast-interface-to-host {
+              key "name";
+              description
+                "The multicast interfaces to a host joining the
+                 multicast channel.";
+              leaf name {
+                type leafref {
+                  path
+                    "../../../bbf-onu-mgmd:"
+                  + "multicast-interface-to-host/bbf-onu-mgmd:name";
+                }
+                description
+                  "Reference to a multicast interface to a host
+                   joining this multicast channel.";
+              }
+              leaf-list host-reporter-address {
+                type inet:ip-address;
+                description
+                  "On a single multicast interface to a host multiple
+                   MGMD hosts can be active, each being identified
+                   with a different source IP address. A multicast
+                   switch supporting immediate leave inspects and
+                   records the source IP address of each host sending
+                   a leave or join. This enables the MGMD switch to
+                   track, for each multicast group, the exact number
+                   and identity (i.e., IP address) of hosts receiving
+                   it.";
+                reference
+                  "TR-101i2 R-200";
+              }
+            }
+            leaf uptime {
+              type yang:timeticks;
+              units "0.01 seconds";
+              description
+                "The time elapsed since this multicast channel is
+                 active.";
+              reference
+                "RFC 5519 Section 5 - mgmdHostCacheUpTime";
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // instance from template
+
+  augment "/bbf-onus:onus/bbf-onum:onu"
+        + "/bbf-onum:data-instance-from-template" {
+    description
+      "Intended for an ONU instance derived from template(s).
+
+       Augments the ONU's 'data' container.";
+    container multicast {
+      description
+        "Multicast configuration.";
+      container mgmd {
+        description
+          "MGMD configuration, i.e., configuration related to the IGMP
+           and/or MLD protocols.";
+        uses multicast-vpn-config {
+          augment "multicast-vpn/multicast-interface-to-host" {
+            description
+              "Augments, in the context of an ONU instance, data to
+               the multicast interface to a host.";
+            leaf vlan-sub-interface {
+              type leafref {
+                path "../../../../../bbf-onu-if:interfaces"
+                   + "/bbf-onu-if:interface/bbf-onu-if:name";
+              }
+              must
+                "derived-from-or-self(../../../../../bbf-onu-if:"
+              + "interfaces/bbf-onu-if:interface[bbf-onu-if:name = "
+              + "current()]/bbf-onu-if:type, 'bbf-onuift:"
+              + "vlan-sub-interface')" {
+                error-message
+                  "The referenced interface must have the type "
+                + "vlan-sub-interface.";
+                description
+                  "The interface must be of the type
+                   'vlan-sub-interface'.";
+              }
+              description
+                "The VLAN sub-interface on a host interface.";
+            }
+          }
+          augment "multicast-vpn/multicast-network-interface"
+                + "/multicast-transport/single-uplink"
+                + "/single-uplink-interface-data" {
+            description
+              "Augments, in the context of an ONU instance, data to
+               the multicast network interface when a single transport
+               uplink is used.";
+            leaf vlan-sub-interface {
+              type leafref {
+                path "../../../../../../bbf-onu-if:interfaces"
+                   + "/bbf-onu-if:interface/bbf-onu-if:name";
+              }
+              must
+                "derived-from-or-self(../../../../../../bbf-onu-if:"
+              + "interfaces/bbf-onu-if:interface[bbf-onu-if:name = "
+              + "current()]/bbf-onu-if:type, 'bbf-onuift:"
+              + "vlan-sub-interface')" {
+                error-message
+                  "The referenced interface must have the type "
+                + "vlan-sub-interface.";
+                description
+                  "The single uplink via which the multicast traffic
+                   enters the switch shall be a VLAN sub-interface on
+                   a network interface.";
+              }
+              description
+                "The VLAN sub-interface via which the multicast
+                 channel is distributed to the multicast switch.";
+            }
+          }
+        }
+      }
+    }
+    container multicast-state {
+      config false;
+      description
+        "State data nodes associated with multicast.";
+      container mgmd {
+        description
+          "MGMD state data, i.e., operational data related to the IGMP
+           and/or MLD protocols.";
+        list multicast-vpn {
+          key "name";
+          description
+            "Multicast Virtual Private Network (VPN). A VPN defines
+             the multicast service context.";
+          leaf name {
+            type bbf-yang:string-ascii64;
+            description
+              "The name associated with a particular multicast VPN
+               (service context).";
+          }
+          leaf mode {
+            type identityref {
+              base mgmd-mode;
+            }
+            mandatory true;
+            description
+              "Identifies the MGMD mode to be applied for this VPN.
+               The MGMD mode specifies how MGMD protocol messages are
+               processed to manage a multicast tree within the context
+               of a Layer 2 forwarder.";
+          }
+          list multicast-interface-to-host {
+            key "name";
+            description
+              "Multicast interface to a host state data. A multicast
+               interface to a host is connecting a MGMD host to the
+               multicast switch.";
+            leaf name {
+              type bbf-yang:string-ascii64;
+              description
+                "The name of the multicast interface to a host.";
+            }
+            container interface-to-host-rx-state-data {
+              description
+                "Contains all the counters for received MGMD messages
+                 when the multicast switch operates as a proxy, a
+                 snooper or a snooper with proxy reporting.";
+              uses mgmd-interface-to-hosts-receive-state;
+            }
+            leaf multicast-rate-limit-exceeded-count {
+              if-feature "bbf-onu-mgmd:multicast-cac";
+              type yang:counter32;
+              units "messages";
+              description
+                "Counts the number of joins that did, or would have,
+                 exceeded the multicast rate limit, whether accepted
+                 or denied.";
+            }
+            leaf current-multicast-bw-delivered {
+              if-feature "bbf-onu-mgmd:multicast-cac";
+              type uint32;
+              units "kilobits per second";
+              description
+                "The device's best effort estimate of the actual
+                 bandwidth currently being delivered or used.";
+            }
+          }
+          list multicast-network-interface {
+            key "name";
+            description
+              "Multicast network interface state data. A multicast
+               network interface is connecting the multicast switch to
+               a MGMD router.";
+            leaf name {
+              type bbf-yang:string-ascii64;
+              description
+                "The name of the multicast network interface.";
+            }
+            choice multicast-transport {
+              mandatory true;
+              description
+                "Provides the various choices for how multicast
+                 traffic can be distributed up to the multicast
+                 switch.";
+              case single-uplink {
+                container
+                  single-uplink-interface-to-router-state-data {
+                  description
+                    "Identifies the VLAN sub-interface via which the
+                     multicast traffic is received in the multicast
+                     switch, and contains all the counters for
+                     generated and received MGMD messages when the
+                     multicast switch operates as a proxy, has a
+                     single VLAN sub-interface as network interface,
+                     and acts as a multicast host for this
+                     interface.";
+                  leaf vlan-sub-interface {
+                    type leafref {
+                      path "../../../../../../bbf-onu-if:"
+                         + "interfaces-state/bbf-onu-if:interface"
+                         + "/bbf-onu-if:name";
+                    }
+                    description
+                      "The VLAN sub-interface via which the multicast
+                       channel is received in the multicast switch.";
+                  }
+                }
+              }
+            }
+          }
+          list active-channel {
+            key "source-address group-address";
+            description
+              "The active multicast channels state data. Active
+               channels are those for which the system maintains a
+               multicast tree. This includes the multicast channels
+               with static branches.";
+            leaf source-address {
+              type inet:ip-address;
+              description
+                "The source IP Address of the active multicast
+                 channel. The IPv4 address '0.0.0.0' or IPv6 address
+                 '::' is used for ASM mode of operation.";
+            }
+            leaf group-address {
+              type inet:ip-address;
+              description
+                "The group IP Address of the active multicast
+                 channel.";
+              reference
+                "RFC 5519 Section 5 - mgmdHostCacheAddress";
+            }
+            leaf name {
+              type bbf-yang:string-ascii64;
+              description
+                "The name that identifies the multicast channel with
+                 this source- and group-address in the configuration
+                 data, if any.
+
+                 In case the 'unmatched-join-processing' mode of
+                 operation is used it can happen that an active
+                 multicast tree is built for a not configured source
+                  / group address combination. In that case the
+                 name will be the empty string ''.";
+            }
+            leaf multicast-network-interface {
+              type leafref {
+                path "../../bbf-onu-mgmd:multicast-network-interface"
+                   + "/bbf-onu-mgmd:name";
+              }
+              description
+                "The multicast network interface via which the
+                 multicast channel is received.";
+            }
+            leaf number-active-interfaces-to-hosts {
+              type uint32;
+              description
+                "The total number of interfaces to hosts associated to
+                 the tree of the multicast channel.";
+            }
+            list multicast-interface-to-host {
+              key "name";
+              description
+                "The multicast interfaces to a host joining the
+                 multicast channel.";
+              leaf name {
+                type leafref {
+                  path
+                    "../../../bbf-onu-mgmd:"
+                  + "multicast-interface-to-host/bbf-onu-mgmd:name";
+                }
+                description
+                  "Reference to a multicast interface to a host
+                   joining this multicast channel.";
+              }
+              leaf-list host-reporter-address {
+                type inet:ip-address;
+                description
+                  "On a single multicast interface to a host multiple
+                   MGMD hosts can be active, each being identified
+                   with a different source IP address. A multicast
+                   switch supporting immediate leave inspects and
+                   records the source IP address of each host sending
+                   a leave or join. This enables the MGMD switch to
+                   track, for each multicast group, the exact number
+                   and identity (i.e., IP address) of hosts receiving
+                   it.";
+                reference
+                  "TR-101i2 R-200";
+              }
+            }
+            leaf uptime {
+              type yang:timeticks;
+              units "0.01 seconds";
+              description
+                "The time elapsed since this multicast channel is
+                 active.";
+              reference
+                "RFC 5519 Section 5 - mgmdHostCacheUpTime";
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // template
+
+  augment "/bbf-onus:onus/bbf-onum:template"
+        + "/bbf-onum:data" {
+    description
+      "Intended for an ONU template.
+
+       Augments the ONU template's 'data' container.";
+    container multicast {
+      description
+        "Multicast configuration.";
+      container mgmd {
+        description
+          "MGMD configuration, i.e., configuration related to the IGMP
+           and/or MLD protocols.
+
+           The configuration of the container by default enables its
+           usage in the ONU instances that reference the template.
+           This default behavior can be overruled by per ONU instance
+           configuration.";
+        uses multicast-vpn-config {
+          refine "multicast-vpn" {
+            description
+              "Configuring a VPN in a template has as effect that ONU
+               instances refering to this template will contain this
+               VPN, and that this VPN will be considered by default
+               administratively enabled. This default behavior can be
+               overruled by per ONU instance configuration.";
+          }
+          refine "multicast-vpn/ip-to-host/ip-address/ipv4-address" {
+            default "0.0.0.0";
+          }
+          refine "multicast-vpn"
+               + "/network-interface-for-unmatched-reports" {
+            mandatory true;
+          }
+          refine "multicast-vpn/multicast-interface-to-host"
+               + "/host-service-subscription-profile-name" {
+            mandatory true;
+          }
+          refine "multicast-vpn/multicast-network-interface"
+               + "/multicast-transport" {
+            mandatory true;
+          }
+          refine "multicast-vpn/multicast-channel/network-interface" {
+            mandatory true;
+          }
+          refine "multicast-vpn/multicast-channel/ipv4"
+               + "/source-ipv4-address" {
+            default "0.0.0.0";
+          }
+          refine "multicast-vpn/multicast-channel/ipv4"
+               + "/group-ipv4-address" {
+            mandatory true;
+          }
+          refine "multicast-vpn/multicast-channel/ipv6"
+               + "/source-ipv6-address" {
+            default "::";
+          }
+          refine "multicast-vpn/multicast-channel/ipv6"
+               + "/group-ipv6-address" {
+            mandatory true;
+          }
+          refine "multicast-vpn/multicast-channel/channel-rate" {
+            default "0";
+          }
+          refine "multicast-vpn/multicast-package"
+               + "/multicast-channel-admission-control/access-right" {
+            default "enabled";
+          }
+          augment "multicast-vpn/multicast-interface-to-host" {
+            description
+              "Augments, in the context of an ONU template, data to
+               the multicast interface to a host.";
+            leaf vlan-sub-interface {
+              type leafref {
+                path "../../../../../bbf-onu-if:interfaces"
+                   + "/bbf-onu-if:interface/bbf-onu-if:name";
+              }
+              must
+                "derived-from-or-self(../../../../../bbf-onu-if:"
+              + "interfaces/bbf-onu-if:interface[bbf-onu-if:name = "
+              + "current()]/bbf-onu-if:type, 'bbf-onuift:"
+              + "vlan-sub-interface')" {
+                error-message
+                  "The referenced interface must have the type "
+                + "vlan-sub-interface.";
+                description
+                  "The interface must be of the type
+                   'vlan-sub-interface'.";
+              }
+              mandatory true;
+              description
+                "The VLAN sub-interface on a host interface.";
+            }
+          }
+          augment "multicast-vpn/multicast-network-interface"
+                + "/multicast-transport/single-uplink"
+                + "/single-uplink-interface-data" {
+            description
+              "Augments, in the context of an ONU template, data to
+               the multicast network interface when a single transport
+               uplink is used.";
+            leaf vlan-sub-interface {
+              type leafref {
+                path "../../../../../../bbf-onu-if:interfaces"
+                   + "/bbf-onu-if:interface/bbf-onu-if:name";
+              }
+              must
+                "derived-from-or-self(../../../../../../bbf-onu-if:"
+              + "interfaces/bbf-onu-if:interface[bbf-onu-if:name = "
+              + "current()]/bbf-onu-if:type, 'bbf-onuift:"
+              + "vlan-sub-interface')" {
+                error-message
+                  "The referenced interface must have the type "
+                + "vlan-sub-interface.";
+                description
+                  "The single uplink via which the multicast traffic
+                   enters the switch shall be a VLAN sub-interface on
+                   a network interface.";
+              }
+              mandatory true;
+              description
+                "The VLAN sub-interface via which the multicast
+                 channel is distributed to the multicast switch.";
+            }
+          }
+        }
+      }
+    }
+  }
+}

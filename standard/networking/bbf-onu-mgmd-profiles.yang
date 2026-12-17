@@ -1,0 +1,712 @@
+module bbf-onu-mgmd-profiles {
+  yang-version 1.1;
+  namespace "urn:bbf:yang:bbf-onu-mgmd-profiles";
+  prefix bbf-onu-mgmd-prof;
+
+  import bbf-onus {
+    prefix bbf-onus;
+  }
+  import bbf-mgmd-types {
+    prefix bbf-mgmd-types;
+  }
+  import bbf-yang-types {
+    prefix bbf-yang;
+  }
+
+  organization
+    "Broadband Forum <https://www.broadband-forum.org>
+     Access Work Area";
+  contact
+    "Comments or questions about this Broadband Forum YANG module
+     should be directed to <mailto:info@broadband-forum.org>.
+
+     Editor:      Robert Peschi, Nokia
+
+     PS Leader:   Joey Boyd, Adtran
+
+     PS Leader:   Sven Ooghe, Nokia
+
+     WA Director: Marta Seda, Calix
+
+     WA Director: Herman Verbueken, Nokia";
+  description
+    "This module contains a collection of YANG definitions for
+     supporting the Broadband Forum requirements on the management of
+     Optical Network Units (ONUs).
+
+     Specifically, this module contains a collection of YANG
+     definitions for supporting the Multicast Group Membership
+     Discovery (MGMD) Protocols. In particular, it describes data
+     nodes used for managing the Internet Group Management Protocol
+     (IGMP) and the Multicast Listener Discovery (MLD) protocol in
+     systems that act as a multicast proxy, snooper, or a snooper with
+     proxy reporting.
+
+     This module is based on definitions provided in:
+     - bbf-mgmd (and submodules), TR-383 Amendment 11.
+
+     Copyright (c) 2026, Broadband Forum
+
+     Redistribution and use in source and binary forms, with or
+     without modification, are permitted provided that the following
+     conditions are met:
+
+     1. Redistributions of source code must retain the above copyright
+        notice, this list of conditions and the following disclaimer.
+
+     2. Redistributions in binary form must reproduce the above
+        copyright notice, this list of conditions and the following
+        disclaimer in the documentation and/or other materials
+        provided with the distribution.
+
+     3. Neither the name of the copyright holder nor the names of its
+        contributors may be used to endorse or promote products
+        derived from this software without specific prior written
+        permission.
+
+     THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+     CONTRIBUTORS \"AS IS\" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+     INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+     MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+     DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+     CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+     SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+     NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+     LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+     CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+     STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+     ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+     ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+     The above license is used as a license under copyright only.
+     Please reference the Forum IPR Policy for patent licensing terms
+     <https://www.broadband-forum.org/ipr-policy>.
+
+     Any moral rights which are necessary to exercise under the above
+     license grant are also deemed granted under this license.
+
+     This version of this YANG module is part of TR-505; see
+     the TR itself for full legal notices.";
+
+  revision 2026-12-14 {
+    description
+      "Issue 1.
+       * Approval Date:    2026-12-14.
+       * Publication Date: 2026-12-14.";
+    reference
+      "TR-505: ONU Management at Scale
+               <https://www.broadband-forum.org/technical/download/
+                        TR-505.pdf>";
+  }
+
+  feature mgmd-proxy {
+    description
+      "MGMD proxy functionality is supported.";
+  }
+
+  feature mgmd-snoop-transparent {
+    description
+      "MGMD snooping functionality is supported.";
+  }
+
+  feature mgmd-snoop-with-proxy-reporting {
+    description
+      "MGMD snooping with proxy reporting functionality is
+       supported.";
+  }
+
+  feature multicast-preview {
+    description
+      "Indicates support of multicast preview which offers the
+       possibility to join multicast channels for a restricted period
+       of time or number of times.";
+  }
+
+  feature multicast-cac {
+    description
+      "Multicast Connection Admission Control (CAC) functionality is
+       supported.";
+  }
+
+  feature mgmd-snoop-last-leave {
+    description
+      "MGMD snoop last leave functionality is supported.";
+  }
+
+  typedef usage-limit {
+    type union {
+      type enumeration {
+        enum no-limit {
+          description
+            "No limit is applied.";
+        }
+      }
+      type uint32;
+    }
+    description
+      "Defines possible resource usage limitations where the
+       limitation can be expressed in a number. The value 'no-limit'
+       expresses that no resource usage limitation is applicable.";
+  }
+
+  typedef rate-limit-action-enum {
+    type enumeration {
+      enum drop {
+        description
+          "The action is to drop MGMD Membership Reports that if
+           granted would result in requiring more bandwidth than
+           available on the interface.";
+      }
+      enum best-effort {
+        description
+          "The action is to process MGMD Membership Reports even when
+           granting them would result in requiring more bandwidth than
+           available on the interface. This can result in frame
+           loss.";
+      }
+    }
+    description
+      "Defines the action to be taken for received MGMD Membership
+       Reports that, if granted, would result in requiring more
+       bandwidth than available on the interface.";
+  }
+
+  grouping interface-to-host {
+    description
+      "Data nodes used for configuring the Internet Group Management
+       Protocol (IGMP) and the Multicast Listener Discovery (MLD)
+       protocol on interfaces that connect multicast hosts.";
+    leaf query-interval {
+      type uint32 {
+        range "1..31744";
+      }
+      units "seconds";
+      default "125";
+      description
+        "The interval at which MGMD General Query messages (GMQs) are
+         sent on interfaces.";
+      reference
+        "RFC 3376 Section 8.2;
+         RFC 3810 Section 9.14.2;
+         RFC 5519 Section 5 - mgmdRouterInterfaceQueryInterval";
+    }
+    leaf query-max-response-time {
+      type uint32 {
+        range "0..31744";
+      }
+      units "0.1 seconds";
+      default "100";
+      description
+        "The maximum query response time advertised in MGMD General
+         Query messages sent on interfaces. The value 0 means that the
+         host receiving the Query message shall reply immediately on
+         it. A value different than 0 means that the host waits a
+         random time between 0 and the time specified in the Query
+         message before answering the Query message.
+
+         This configuration is shared between IGMPv2, MLDv1, IGMPv3
+         and MLDv2 but has a difference in translating the configured
+         value into a time inserted in the Query message:
+
+         IGMPv2:
+           Configured value < 255 : the time value is equal to the
+           configured value (units in 100ms)
+           Configured value >= 255 : the time value is 255 (units in
+           100ms)
+
+         MLDv1:
+           Configured value < 374 : the time value is equal to the
+           configured value (units in 100ms)
+           Configured value >= 374 : the time value is 374 (units in
+           100ms)
+
+         IGMPv3 & MLDv2:
+           Configured value < 128 : the time value is equal to the
+           configured value (units in 100ms)
+           Configured value >= 128 : the time value is calculated from
+           the data node value. It is the lowest discrete value higher
+           or equal to the data node value.
+           The supported set of discrete values are calculated from a
+           floating point calculation 'mantissa * (2 power(exponent))'
+           for which the mantissa is a number from 16 to 31 and the
+           exponent is a number from 3 to 10.";
+      reference
+        "RFC 2710 Section 7.3;
+         RFC 2933 Section 4 - igmpInterfaceQueryMaxResponseTime;
+         RFC 3376 Section 8.3;
+         RFC 3810 Section 5.1.9;
+         RFC 5519 Section 5 -
+         mgmdRouterInterfaceQueryMaxResponseTime";
+    }
+    leaf last-member-query-interval {
+      when '../immediate-leave = "disabled"' {
+        description
+          "Data node relevant only when 'immediate-leave' is
+           disabled.";
+      }
+      type uint32 {
+        range "2..31744";
+      }
+      units "0.1 seconds";
+      default "10";
+      description
+        "The last member query interval is the max response time
+         inserted into MGMD Group-Specific Query messages sent in
+         response to leaves, and is also the amount of time between
+         MGMD Group-Specific Query messages.";
+      reference
+        "RFC 2710 Section 7.8;
+         RFC 3376 Section 8.8;
+         RFC 5519 Section 5 - mgmdRouterLastMemberQueryInterval";
+    }
+    leaf last-member-query-count {
+      when '../immediate-leave = "disabled"' {
+        description
+          "Data node relevant only when 'immediate-leave' is
+           disabled.";
+      }
+      type uint32 {
+        range "1..255";
+      }
+      default "2";
+      description
+        "The number of unanswered MGMD Group-Specific Query messages
+         sent out before it is assumed that there are no local members
+         interested in the IP multicast stream.
+
+         This data node is applied to each interface on which the
+         proxy generates MGMD Membership Query messages.";
+      reference
+        "RFC 3376 Section 8.9";
+    }
+    leaf immediate-leave {
+      type enumeration {
+        enum enabled {
+          description
+            "Enabled.";
+        }
+        enum disabled {
+          description
+            "Disabled.";
+        }
+      }
+      default "disabled";
+      description
+        "Immediate leave controls the function by which an interface
+         that receives a leave for a certain group might immediately
+         delete the corresponding group record.
+
+         Configuring immediate leave reduces the amount of time it
+         takes for the switch to stop sending multicast traffic to an
+         interface when the last host on that interface leaves the
+         group.
+
+         When immediate leave is disabled, the switch no longer tracks
+         hosts. Instead, whenever it receives a leave from a host on
+         an interface, it sends out a MGMD Group-Specific Query
+         message to all hosts on that interface. If it does not
+         receive any MGMD Membership Report message on the interface
+         in response to the MGMD Group-Specific Query message within a
+         set interval, it stops forwarding multicast traffic to the
+         interface.";
+      reference
+        "ITU-T G.988 Clause 9.3.27 - Immediate Leave";
+    }
+  }
+
+  grouping interface-to-router {
+    description
+      "Data nodes used for configuring the Internet Group Management
+       Protocol (IGMP) and the Multicast Listener Discovery (MLD)
+       protocol on interfaces that connect multicast routers.";
+    leaf robustness {
+      type uint32 {
+        range "1..255";
+      }
+      default "2";
+      description
+        "The robustness variable allows tuning for the expected packet
+         loss on a subnet. If a subnet is expected to be lossy, the
+         robustness variable may be increased. IGMP and MLD are robust
+         to (robustness variable - 1) packet losses.";
+      reference
+        "RFC 3376 Section 8.1;
+         RFC 5519 Section 5 - mgmdHostInterfaceVersion3Robustness";
+    }
+  }
+
+  grouping multicast-snoop {
+    description
+      "Data nodes used for configuring the Internet Group Management
+       Protocol (IGMP) and the Multicast Listener Discovery (MLD)
+       protocol on a layer 2 system that connects multicast hosts
+       and multicast routers and for which the system acts as a
+       MGMD snooper.";
+    leaf immediate-leave {
+      type enumeration {
+        enum enabled {
+          description
+            "Immediate leave enabled means the system performs host
+             tracking. Then the reception of a leave results in
+             immediately removing this host from the subscription
+             list.";
+        }
+        enum disabled {
+          description
+            "Immediate leave disabled means the system sends MGMD
+             Group-Specific Query messages on the interface to find
+             out if other hosts connected to the same interface would
+             still be interested in receiving the multicast channel.";
+        }
+      }
+      default "disabled";
+      description
+        "Immediate leave controls the function by which an interface
+         that receives a leave for a certain group might immediately
+         delete the corresponding group record.
+
+         Configuring immediate leave reduces the amount of time it
+         takes for the switch to stop sending multicast traffic to an
+         interface when the last host on that interface leaves the
+         group.
+
+         When immediate leave is disabled, the switch no longer tracks
+         hosts. Instead, whenever it receives a leave from a host on
+         an interface, it waits for a period as specified by the group
+         membership interval. If it does not receive any MGMD
+         Membership Report on the interface in that time interval, it
+         stops forwarding multicast traffic to the interface.";
+      reference
+        "ITU-T G.988 Clause 9.3.27 - Immediate Leave;
+         RFC 3810 Section A.2";
+    }
+    leaf group-membership-interval {
+      type uint32 {
+        range "1..31744";
+      }
+      units "seconds";
+      default "260";
+      description
+        "The group membership interval is the amount of time that has
+         to pass before a multicast router decides there are no more
+         members of a group or a particular source on an interface.
+
+         This leaf, as a parameter of a snooper, has to be consistent
+         with the parameters configured in the multicast router that
+         is connected to the snooper. It has to be equal to or larger
+         than ((the Robustness Variable) times (the Query Interval))
+         plus (one Query Response Interval) as calculated from
+         parameters configured in the multicast router.";
+      reference
+        "RFC 4541 Section 2.1.1 - item 6;
+         RFC 3376 Section 8.4";
+    }
+    leaf last-member-query-interval {
+      if-feature "bbf-onu-mgmd-prof:mgmd-snoop-last-leave";
+      type uint32 {
+        range "2..31744";
+      }
+      units "0.1 seconds";
+      default "10";
+      description
+        "The last member query interval is the maximum response time
+         inserted into MGMD Group-Specific Query messages sent in
+         response to leaves, and is also the amount of time between
+         MGMD Group-Specific Query messages.
+
+         This feature is optional for a snooper and can be used in a
+         slow network. When this feature is enabled, it permits a
+         snooper to send a MGMD Group-Specific Query message after the
+         group membership has timed out to verify that clients have
+         stopped watching a channel. If no response is received to the
+         MGMD Group-Specific Query message, it removes the group state
+         and discontinues multicast transmission for that channel.";
+      reference
+        "RFC 3376 Section 8.8;
+         RFC 5519 Section 5 -
+         mgmdRouterInterfaceLastMemberQueryInterval";
+    }
+    leaf last-member-query-count {
+      if-feature "bbf-onu-mgmd-prof:mgmd-snoop-last-leave";
+      type uint32 {
+        range "1..255";
+      }
+      default "2";
+      description
+        "The number of unanswered MGMD Group-Specific Query messages
+         sent out before it is assumed that there are no local members
+         interested in the IP multicast stream.
+
+         This feature is optional for a snooper and can be used in a
+         slow network. When this feature is enabled, it permits a
+         snooper to send a MGMD Group-Specific Query message after the
+         group membership has timed out to verify that clients have
+         stopped watching a channel. If no response is received to the
+         MGMD Group-Specific Query message, it removes the group state
+         and discontinues multicast transmission for that channel.";
+      reference
+        "RFC 3376 Section 8.9";
+    }
+  }
+
+  augment "/bbf-onus:onus" {
+    description
+      "Augments the container with multicast profiles.";
+    container multicast {
+      description
+        "Multicast configuration.";
+      container mgmd {
+        description
+          "MGMD configuration, i.e., configuration related to the IGMP
+           and/or MLD protocols.";
+        list preview-parameters-profile {
+          if-feature "bbf-onu-mgmd-prof:multicast-preview";
+          key "name";
+          description
+            "Profile containing configuration data to be activated for
+             a multicast channel when it is previewed.";
+          leaf name {
+            type bbf-yang:string-ascii64;
+            description
+              "The name of a preview parameters profile.";
+          }
+          leaf preview-control-style {
+            type enumeration {
+              enum pattern {
+                description
+                  "Set limit on preview action pattern.";
+              }
+              enum total-time {
+                description
+                  "Set limit on total previewed time.
+
+                   This limit is applied to a one time opportunity per
+                   day to preview a multicast channel. I.e., if the
+                   preview lasts for the total time, then the user is
+                   kicked-out from the multicast tree by the device.
+                   When the user previewed the multicast channel over
+                   a period shorter than or equal to the total time,
+                   then the user has no more opportunity to preview
+                   that channel during the same day.";
+              }
+            }
+            description
+              "This leaf controls the preview method.
+
+               This leaf not being configured means there is no
+               preview. In other words, a multicast channel with
+               'access-right' set to 'preview' and referencing a
+               profile with the leaf 'preview-control-style' not set,
+               is treated in the same way as when the multicast
+               channel was configured with 'access-right'
+               'disabled'.";
+          }
+          container preview-pattern {
+            when "../preview-control-style = 'pattern'" {
+              description
+                "Container relevant only when 'preview-control-style'
+                 is 'pattern'.";
+            }
+            description
+              "A container with data controlling the preview when the
+               preview method allows for a pattern.";
+            leaf preview-repeat-interval {
+              type uint32;
+              units "seconds";
+              default "0";
+              description
+                "The minimum time in seconds between two previews of a
+                 given multicast channel.";
+            }
+            leaf preview-repeat-count {
+              type usage-limit;
+              default "3";
+              description
+                "The maximum number of times a given multicast channel
+                 may be previewed.";
+            }
+            leaf preview-clip-length {
+              type uint32;
+              units "seconds";
+              default "180";
+              description
+                "The maximum duration of each preview in seconds.";
+            }
+          }
+          leaf preview-time {
+            when "../preview-control-style = 'total-time'" {
+              description
+                "Data node relevant only when 'preview-control-style'
+                 is 'total-time'.";
+            }
+            type uint32;
+            units "seconds";
+            default "180";
+            description
+              "The total time permitted for previewing operation in
+               seconds.";
+          }
+          leaf preview-permission-restore-cycle {
+            type uint32;
+            units "minutes";
+            default "60";
+            description
+              "Identifies the moments at which the preview repeat
+               counter is reset. The moments are identified as
+               follows: reset happens each day at the moment specified
+               by taking the number of minutes as specified by this
+               leaf after midnight. For example a value of 0 results
+               in a reset at midnight local time, a value of 60
+               results in a reset at 1h00.";
+          }
+        }
+        list multicast-snoop-transparent-profile {
+          if-feature "bbf-onu-mgmd-prof:mgmd-snoop-transparent";
+          key "name";
+          description
+            "Profile containing configuration data to be used by
+             systems configured in snoop transparent mode.";
+          leaf name {
+            type bbf-yang:string-ascii64;
+            description
+              "The name of a multicast snoop transparent profile.";
+          }
+          leaf protocol-version {
+            type bbf-mgmd-types:mgmd-protocol-and-version;
+            mandatory true;
+            description
+              "Protocol(s) and/or protocol version(s) supported on
+               the various interfaces of the VPN.";
+          }
+          container interfaces-to-hosts-data {
+            description
+              "Data nodes that are applied to an interface when a
+               system operates in snoop transparent mode.";
+            uses multicast-snoop;
+          }
+        }
+        list multicast-snoop-with-proxy-reporting-profile {
+          if-feature
+            "bbf-onu-mgmd-prof:mgmd-snoop-with-proxy-reporting";
+          key "name";
+          description
+            "Profile containing configuration data to be used by
+             systems configured in snoop with proxy reporting mode.";
+          leaf name {
+            type bbf-yang:string-ascii64;
+            description
+              "The name of a multicast snoop with proxy reporting
+               profile.";
+          }
+          leaf protocol-version {
+            type bbf-mgmd-types:mgmd-protocol-and-version;
+            mandatory true;
+            description
+              "Protocol(s) and/or protocol version(s) supported on the
+               various interfaces of the VPN.";
+          }
+          container interfaces-to-hosts-data {
+            description
+              "Data nodes that are applied to each interface facing
+               the multicast tree when a system is configured for
+               snoop with proxy reporting.";
+            uses multicast-snoop;
+          }
+          container interface-to-router-data {
+            description
+              "Data nodes that are applied to each interface away from
+               the multicast tree when the system is configured for
+               snoop with proxy reporting.";
+            uses interface-to-router;
+          }
+        }
+        list multicast-proxy-profile {
+          if-feature "bbf-onu-mgmd-prof:mgmd-proxy";
+          key "name";
+          description
+            "Profile containing configuration data to be used by
+             multicast proxy switches. A proxy provides service
+             between a set of interfaces for which it acts as a router
+             and a set of interfaces for which it acts as a host.";
+          leaf name {
+            type bbf-yang:string-ascii64;
+            description
+              "The name of a multicast proxy profile.";
+          }
+          leaf protocol-version {
+            type bbf-mgmd-types:mgmd-protocol-and-version;
+            mandatory true;
+            description
+              "Protocol(s) and/or protocol version(s) supported on the
+               various interfaces of the VPN.";
+          }
+          container interfaces-to-hosts-data {
+            description
+              "Data nodes that are applied to each interface facing
+               the multicast tree when the system is configured for
+               proxy mode.";
+            uses interface-to-host;
+          }
+          container interface-to-router-data {
+            description
+              "Data nodes that are applied to each interface facing
+               away from the multicast tree when the system is
+               configured for proxy mode.";
+            uses interface-to-router;
+          }
+        }
+        list host-service-subscription-profile {
+          if-feature
+            "bbf-onu-mgmd-prof:mgmd-proxy or "
+          + "bbf-onu-mgmd-prof:mgmd-snoop-transparent or "
+          + "bbf-onu-mgmd-prof:mgmd-snoop-with-proxy-reporting";
+          key "name";
+          description
+            "Profile containing configuration data to be applied to an
+             interface to a host to control the service subscription
+             of the connected user.";
+          leaf name {
+            type bbf-yang:string-ascii64;
+            description
+              "The name of a multicast proxy profile.";
+          }
+          leaf max-group-number {
+            type bbf-onu-mgmd-prof:usage-limit;
+            default "no-limit";
+            description
+              "The maximum number of dynamic multicast groups that may
+               be replicated to the interface at any one time. Dynamic
+               refers to including all multicast groups requested via
+               MGMD Membership Reports, and excludes all the static
+               multicast branches. The default value 'no-limit' means
+               that no administrative limit is imposed.";
+          }
+          leaf multicast-rate-limit {
+            if-feature "multicast-cac";
+            type uint32;
+            units "kilobits per second";
+            default "0";
+            description
+              "The multicast rate limit specifies the total bandwidth
+               available on the interface for multicast traffic. A
+               special value, 0, means there is no limit on the
+               bandwidth available.";
+          }
+          leaf multicast-rate-limit-exceed-action {
+            if-feature "multicast-cac";
+            type rate-limit-action-enum;
+            default "best-effort";
+            description
+              "The multicast rate limit exceed action specifies how a
+               multicast switch shall act when the multicast CAC
+               concludes that accepting the MGMD request would result
+               in a situation that more bandwidth is needed than
+               available on the host interface, then this request can
+               be accepted, possibly resulting in frame loss, or the
+               request can be dropped.";
+          }
+        }
+      }
+    }
+  }
+}

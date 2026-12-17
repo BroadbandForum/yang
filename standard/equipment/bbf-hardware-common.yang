@@ -1,0 +1,481 @@
+module bbf-hardware-common {
+  yang-version 1.1;
+  namespace "urn:bbf:yang:bbf-hardware-common";
+  prefix bbf-hwc;
+
+  import ietf-yang-types {
+    prefix yang;
+  }
+  import iana-hardware {
+    prefix ianahw;
+  }
+
+  organization
+    "Broadband Forum <https://www.broadband-forum.org>
+     Access Work Area";
+  contact
+    "Comments or questions about this Broadband Forum YANG module
+     should be directed to <mailto:info@broadband-forum.org>.
+
+     Editor:      Robert Peschi, Nokia
+
+     PS Leader:   Joey Boyd, Adtran
+
+     PS Leader:   Sven Ooghe, Nokia
+
+     WA Director: Marta Seda, Calix
+
+     WA Director: Herman Verbueken, Nokia";
+  description
+    "This module contains a collection of YANG definitions for
+     supporting the Broadband Forum requirements on the management of
+     Optical Network Units (ONUs).
+
+     Specifically, this module contains type definitions and groupings
+     for use when defining data nodes for managing device's hardware.
+
+     This module is based on definitions provided in:
+     - ietf-hardware.yang, revision 2018-03-13, RFC 8348.
+
+     Copyright (c) 2026, Broadband Forum
+
+     Redistribution and use in source and binary forms, with or
+     without modification, are permitted provided that the following
+     conditions are met:
+
+     1. Redistributions of source code must retain the above copyright
+        notice, this list of conditions and the following disclaimer.
+
+     2. Redistributions in binary form must reproduce the above
+        copyright notice, this list of conditions and the following
+        disclaimer in the documentation and/or other materials
+        provided with the distribution.
+
+     3. Neither the name of the copyright holder nor the names of its
+        contributors may be used to endorse or promote products
+        derived from this software without specific prior written
+        permission.
+
+     THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+     CONTRIBUTORS \"AS IS\" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+     INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+     MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+     DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+     CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+     SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+     NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+     LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+     CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+     STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+     ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+     ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+     The above license is used as a license under copyright only.
+     Please reference the Forum IPR Policy for patent licensing terms
+     <https://www.broadband-forum.org/ipr-policy>.
+
+     Any moral rights which are necessary to exercise under the above
+     license grant are also deemed granted under this license.
+
+     This version of this YANG module is part of TR-505; see
+     the TR itself for full legal notices.";
+
+  revision 2026-12-14 {
+    description
+      "Issue 1.
+       * Approval Date:    2026-12-14.
+       * Publication Date: 2026-12-14.";
+    reference
+      "TR-505: ONU Management at Scale
+               <https://www.broadband-forum.org/technical/download/
+                        TR-505.pdf>";
+  }
+
+  typedef admin-state {
+    type enumeration {
+      enum unknown {
+        value 1;
+        description
+          "The resource is unable to report administrative state.";
+      }
+      enum locked {
+        value 2;
+        description
+          "The resource is administratively prohibited from use.";
+      }
+      enum shutting-down {
+        value 3;
+        description
+          "The resource usage is administratively limited to current
+           instances of use.";
+      }
+      enum unlocked {
+        value 4;
+        description
+          "The resource is not administratively prohibited from
+           use.";
+      }
+    }
+    description
+      "Represents the various possible administrative states.";
+    reference
+      "RFC 4268: Entity State MIB - EntityAdminState";
+  }
+
+  typedef oper-state {
+    type enumeration {
+      enum unknown {
+        value 1;
+        description
+          "The resource is unable to report its operational state.";
+      }
+      enum disabled {
+        value 2;
+        description
+          "The resource is totally inoperable.";
+      }
+      enum enabled {
+        value 3;
+        description
+          "The resource is partially or fully operable.";
+      }
+      enum testing {
+        value 4;
+        description
+          "The resource is currently being tested and cannot
+           therefore report whether or not it is operational.";
+      }
+    }
+    description
+      "Represents the possible values of operational states.";
+    reference
+      "RFC 4268: Entity State MIB - EntityOperState";
+  }
+
+  grouping hardware-config {
+    description
+      "Hardware and hardware component config true data nodes.";
+    container hardware {
+      description
+        "Data nodes representing components.
+
+         If the server supports configuration of hardware components,
+         then this data model is instantiated in the configuration
+         datastores supported by the server. The leaf-list 'datastore'
+         for the module 'ietf-hardware' in the YANG library provides
+         this information.";
+      list component {
+        key "name";
+        description
+          "List of components.
+
+           When the server detects a new hardware component, it
+           initializes a list entry in the operational state.
+
+           If the server does not support configuration of hardware
+           components, list entries in the operational state are
+           initialized with values for all nodes as detected by the
+           implementation.
+
+           Otherwise, this procedure is followed:
+
+             1. If there is an entry in the '/hardware/component' list
+                in the intended configuration with values for the
+                nodes 'class', 'parent', and 'parent-rel-pos' that are
+                equal to the detected values, then the list entry in
+                the operational state is initialized with the
+                configured values, including the 'name'.
+
+             2. Otherwise (i.e., there is no matching configuration
+                entry), the list entry in the operational state is
+                initialized with values for all nodes as detected by
+                the implementation.
+
+           If the '/hardware/component' list in the intended
+           configuration is modified, then the system MUST behave as
+           if it re-initializes itself and follow the procedure in
+           (1).";
+        reference
+          "RFC 6933: Entity MIB (Version 4) - entPhysicalEntry";
+        leaf name {
+          type string;
+          description
+            "The name assigned to this component.
+
+             This name is not required to be the same as
+             entPhysicalName.";
+        }
+        leaf class {
+          type identityref {
+            base ianahw:hardware-class;
+          }
+          description
+            "An indication of the general hardware type of the
+             component.";
+          reference
+            "RFC 6933: Entity MIB (Version 4) - entPhysicalClass";
+        }
+        leaf parent {
+          type leafref {
+            path "../../component/name";
+            require-instance false;
+          }
+          description
+            "The name of the component that physically contains this
+             component.
+
+             If this leaf is not instantiated, it indicates that this
+             component is not contained in any other component.
+
+             In the event that a physical component is contained by
+             more than one physical component (e.g., double-wide
+             modules), this node contains the name of one of these
+             components.  An implementation MUST use the same name
+             every time this node is instantiated.";
+          reference
+            "RFC 6933: Entity MIB (Version 4) -
+             entPhysicalContainedIn";
+        }
+        leaf parent-rel-pos {
+          type int32 {
+            range "0 .. 2147483647";
+          }
+          description
+            "An indication of the relative position of this child
+             component among all its sibling components.  Sibling
+             components are defined as components that:
+
+               o share the same value of the 'parent' node and
+
+               o share a common base identity for the 'class' node.
+
+             Note that the last rule gives implementations flexibility
+             in how components are numbered.  For example, some
+             implementations might have a single number series for all
+             components derived from 'ianahw:port', while some others
+             might have different number series for different
+             components with identities derived from 'ianahw:port'
+             (for example, one for registered jack 45 (RJ45) and one
+             for small form-factor pluggable (SFP)).";
+          reference
+            "RFC 6933: Entity MIB (Version 4) -
+                       entPhysicalParentRelPos";
+        }
+        leaf alias {
+          type string;
+          description
+            "An 'alias' name for the component, as specified by a
+             network manager, that provides a non-volatile 'handle'
+             for the component.
+
+             If no configured value exists, the server MAY set the
+             value of this node to a locally unique value in the
+             operational state.
+
+             A server implementation MAY map this leaf to the
+             entPhysicalAlias MIB object. Such an implementation needs
+             to use some mechanism to handle the differences in size
+             and characters allowed between this leaf and
+             entPhysicalAlias. The definition of such a mechanism is
+             outside the scope of this document.";
+          reference
+            "RFC 6933: Entity MIB (Version 4) - entPhysicalAlias";
+        }
+        container state {
+          description
+            "State-related nodes.";
+          reference
+            "RFC 4268: Entity State MIB";
+          leaf admin-state {
+            type admin-state;
+            description
+              "The administrative state for this component.
+
+               This node refers to a component's administrative
+               permission to service both other components within its
+               containment hierarchy as well other users of its
+               services defined by means outside the scope of this
+               module.
+
+               Some components exhibit only a subset of the remaining
+               administrative state values.  Some components cannot be
+               locked; hence, this node exhibits only the 'unlocked'
+               state. Other components cannot be shut down gracefully;
+               hence, this node does not exhibit the 'shutting-down'
+               state.";
+            reference
+              "RFC 4268: Entity State MIB - entStateAdmin";
+          }
+        }
+      }
+    }
+  }
+
+  grouping hardware-config-false {
+    description
+      "Hardware config false data nodes.";
+    leaf last-change {
+      type yang:date-and-time;
+      config false;
+      description
+        "The time the '/hardware/component' list changed in the
+         operational state.";
+    }
+  }
+
+  grouping hardware-component-config-false {
+    description
+      "Hardware component config false data nodes.";
+    leaf description {
+      type string;
+      config false;
+      description
+        "A textual description of the component.  This node should
+         contain a string that identifies the manufacturer's name
+         for the component and should be set to a distinct value
+         for each version or model of the component.";
+      reference
+        "RFC 6933: Entity MIB (Version 4) - entPhysicalDescr";
+    }
+    leaf-list contains-child {
+      type leafref {
+        path "../../component/name";
+      }
+      config false;
+      description
+        "The name of the contained component.";
+      reference
+        "RFC 6933: Entity MIB (Version 4) - entPhysicalChildIndex";
+    }
+    leaf hardware-rev {
+      type string;
+      config false;
+      description
+        "The vendor-specific hardware revision string for the
+         component.  The preferred value is the hardware revision
+         identifier actually printed on the component itself (if
+         present).";
+      reference
+        "RFC 6933: Entity MIB (Version 4) -
+                   entPhysicalHardwareRev";
+    }
+    leaf firmware-rev {
+      type string;
+      config false;
+      description
+        "The vendor-specific firmware revision string for the
+         component.";
+      reference
+        "RFC 6933: Entity MIB (Version 4) -
+                   entPhysicalFirmwareRev";
+    }
+    leaf software-rev {
+      type string;
+      config false;
+      description
+        "The vendor-specific software revision string for the
+         component.";
+      reference
+        "RFC 6933: Entity MIB (Version 4) -
+                   entPhysicalSoftwareRev";
+    }
+    leaf serial-num {
+      type string;
+      config false;
+      description
+        "The vendor-specific serial number string for the
+         component.  The preferred value is the serial number
+         string actually printed on the component itself (if
+         present).";
+      reference
+        "RFC 6933: Entity MIB (Version 4) - entPhysicalSerialNum;
+         ITU-T G.988-2022, Amendment2, Clause 9.1.16 - ONU
+         manufactoring data, Serial number";
+    }
+    leaf mfg-name {
+      type string;
+      config false;
+      description
+        "The name of the manufacturer of this physical component.
+         The preferred value is the manufacturer name string
+         actually printed on the component itself (if present).
+
+         Note that comparisons between instances of the
+         'model-name', 'firmware-rev', 'software-rev', and
+         'serial-num' nodes are only meaningful amongst components
+         with the same value of 'mfg-name'.
+
+         If the manufacturer name string associated with the
+         physical component is unknown to the server, then this
+         node is not instantiated.";
+      reference
+        "RFC 6933: Entity MIB (Version 4) - entPhysicalMfgName;
+         ITU-T G.988 Clause 9.1.16 - ONU manufactoring data,
+         Manufacturer name";
+    }
+    leaf model-name {
+      type string;
+      config false;
+      description
+        "The vendor-specific model name identifier string
+         associated with this physical component.  The preferred
+         value is the customer-visible part number, which may be
+         printed on the component itself.
+         If the model name string associated with the physical
+         component is unknown to the server, then this node is not
+         instantiated.";
+      reference
+        "RFC 6933: Entity MIB (Version 4) - entPhysicalModelName;
+         ITU-T G.988 Clause 9.1.16 - ONU manufactoring data,
+         Model name";
+    }
+    leaf mfg-date {
+      type yang:date-and-time;
+      config false;
+      description
+        "The date of manufacturing of the managed component.";
+      reference
+        "RFC 6933: Entity MIB (Version 4) - entPhysicalMfgDate;
+         ITU-T G.988 Clause 9.1.16 - ONU manufactoring data,
+         Manufacturing date";
+    }
+  }
+
+  grouping hardware-component-state-config-false {
+    description
+      "Hardware component state config false data nodes.";
+    leaf state-last-changed {
+      type yang:date-and-time;
+      config false;
+      description
+        "The date and time when the value of any of the
+         admin-state or oper-state for this component.
+
+         If there has been no change since the last
+         re-initialization of the local system, this node
+         contains the date and time of local system
+         initialization.  If there has been no change since the
+         component was added to the local system, this node
+         contains the date and time of the insertion.";
+      reference
+        "RFC 4268: Entity State MIB - entStateLastChanged";
+    }
+    leaf oper-state {
+      type oper-state;
+      config false;
+      description
+        "The operational state for this component.
+
+         Note that this node does not follow the administrative
+         state.  An administrative state of 'down' does not
+         predict an operational state of 'disabled'.
+
+         Note that some implementations may not be able to
+         accurately report oper-state while the admin-state node
+         has a value other than 'unlocked'.  In these cases, this
+         node MUST have a value of 'unknown'.";
+      reference
+        "RFC 4268: Entity State MIB - entStateOper";
+    }
+  }
+}

@@ -1,0 +1,448 @@
+module bbf-onu-gemtcont {
+  yang-version 1.1;
+  namespace "urn:bbf:yang:bbf-onu-gemtcont";
+  prefix bbf-onu-gemtcont;
+
+  import bbf-onus {
+    prefix bbf-onus;
+  }
+  import bbf-onu-management {
+    prefix bbf-onum;
+  }
+  import bbf-onu-interfaces {
+    prefix bbf-onu-if;
+  }
+  import bbf-qos-traffic-mngt-profiles-common {
+    prefix bbf-qos-tm-profc;
+  }
+  import bbf-onu-qos-traffic-mngt-profiles {
+    prefix bbf-onu-qos-tm-prof;
+  }
+  import bbf-onu-qos-traffic-mngt {
+    prefix bbf-onu-qos-tm;
+  }
+  import bbf-xpongemtcont-common {
+    prefix bbf-xpongemtcontc;
+  }
+
+  organization
+    "Broadband Forum <https://www.broadband-forum.org>
+     Access Work Area";
+  contact
+    "Comments or questions about this Broadband Forum YANG module
+     should be directed to <mailto:info@broadband-forum.org>.
+
+     Editor:      Robert Peschi, Nokia
+
+     PS Leader:   Joey Boyd, Adtran
+
+     PS Leader:   Sven Ooghe, Nokia
+
+     WA Director: Marta Seda, Calix
+
+     WA Director: Herman Verbueken, Nokia";
+  description
+    "This module contains a collection of YANG definitions for
+     supporting the Broadband Forum requirements on the management of
+     Optical Network Units (ONUs).
+
+     Specifically, this module defines data nodes for managing
+     G-PON Encapsulation Method (GEM) ports and T-Conts in ONU
+     templates and ONU instances.
+
+     This module is based on definitions provided in:
+       - module bbf-xpongemtcont, TR-385 Issue 3.
+       - module bbf-xpongemtcont-qos, TR-385 Issue 3.
+
+     Copyright (c) 2026, Broadband Forum
+
+     Redistribution and use in source and binary forms, with or
+     without modification, are permitted provided that the following
+     conditions are met:
+
+     1. Redistributions of source code must retain the above copyright
+        notice, this list of conditions and the following disclaimer.
+
+     2. Redistributions in binary form must reproduce the above
+        copyright notice, this list of conditions and the following
+        disclaimer in the documentation and/or other materials
+        provided with the distribution.
+
+     3. Neither the name of the copyright holder nor the names of its
+        contributors may be used to endorse or promote products
+        derived from this software without specific prior written
+        permission.
+
+     THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+     CONTRIBUTORS \"AS IS\" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+     INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+     MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+     DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+     CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+     SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+     NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+     LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+     CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+     STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+     ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+     ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+     The above license is used as a license under copyright only.
+     Please reference the Forum IPR Policy for patent licensing terms
+     <https://www.broadband-forum.org/ipr-policy>.
+
+     Any moral rights which are necessary to exercise under the above
+     license grant are also deemed granted under this license.
+
+     This version of this YANG module is part of TR-505; see
+     the TR itself for full legal notices.";
+
+  revision 2026-12-14 {
+    description
+      "Issue 1.
+       * Approval Date:    2026-12-14.
+       * Publication Date: 2026-12-14.";
+    reference
+      "TR-505: ONU Management at Scale
+               <https://www.broadband-forum.org/technical/download/
+                        TR-505.pdf>";
+  }
+
+  feature configurable-gemport-id {
+    description
+      "Indicates support for configuration of the GPON Encapsulation
+       Method (GEM) port ID.";
+  }
+
+  feature configurable-alloc-id {
+    description
+      "Indicates support for configuration of the Allocation
+       Identifier (Alloc-ID).";
+  }
+
+  typedef alloc-id {
+    type uint16;
+    description
+      "This type is used for ONUs mounted in the 'onus' container.
+       It is used for Transmission Container (T-CONT) Allocation
+       Identifier (Alloc-ID). For G-PON the value should be in
+       [256..4095] and for XG-PON, XGS-PON and NG-PON2 it should
+       be in [1024..16383].";
+    reference
+      "ITU-T G.984.3 Clause 5.5.3;
+       ITU-T G.987.3 Clause 6.4.3;
+       ITU-T G.9807.1 Clause C.6.1.5.7;
+       ITU-T G.989.3 Clause 6.1.5.7";
+  }
+
+  // stand-alone instance
+
+  augment "/bbf-onus:onus/bbf-onum:onu"
+        + "/bbf-onum:data-stand-alone-instance" {
+    description
+      "Intended for a stand-alone ONU instance (i.e., that does not
+       rely on any template).
+
+       Augments the ONU instance's 'data' container with a
+       configuration list and a state list of T-CONTs and
+       a configuration list and a state list of GEM ports.";
+    uses bbf-xpongemtcontc:tconts-gemports-config {
+      refine "xpongemtcont/gemports/gemport"
+           + "/downstream-aes-indicator" {
+        default "false";
+      }
+      refine "xpongemtcont/gemports/gemport"
+           + "/upstream-aes-indicator" {
+        default "false";
+      }
+      augment "xpongemtcont/tconts/tcont" {
+        description
+          "Augments each T-CONT in the configuration grouping
+           with an alloc-id and a TM-root using explicitly configured
+           queues.";
+        leaf alloc-id {
+          if-feature "bbf-onu-gemtcont:configurable-alloc-id";
+          type alloc-id;
+          description
+            "Transmission Container (T-CONT) Allocation Identifier
+             (Alloc-ID). When configured this is the value which must
+             actually be used between the Optical Line Termination
+             (OLT) device and Optical Network Unit (ONU) device for
+             this T-CONT. For GPON the value should be in [256..4095]
+             and for XG-PON, XGS-PON and NG-PON2 it should be in
+             [1024..16383].";
+          reference
+            "ITU-T G.984.3 Clause 5.5.3;
+             ITU-T G.987.3 Clause 6.4.3;
+             ITU-T G.9807.1 Clause C.6.1.5.7;
+             ITU-T G.989.3 Clause 6.1.5.7";
+        }
+        uses bbf-qos-tm-profc:tm-root {
+          augment "tm-root" {
+            description
+              "Augments the TM-root with traffic management data.";
+            uses "bbf-onu-qos-tm-prof:"
+               + "tc-id-2-queue-id-mapping-profile-ref";
+          }
+          augment "tm-root/children-type" {
+            description
+              "Augments the TM-root with the possibility to
+               explicitly configure queues.";
+            case queues {
+              description
+                "In this mode the T-CONT is explicitly configured
+                 with its own set of queues.";
+              uses bbf-qos-tm-profc:queues {
+                augment "queue" {
+                  description
+                    "Adds a reference to a Buffer Acceptance Control
+                     (BAC) entry to the queues.";
+                  uses bbf-onu-qos-tm-prof:bac-ref;
+                }
+              }
+            }
+          }
+        }
+      }
+      augment "xpongemtcont/gemports/gemport" {
+        description
+          "Complements each GEM port in the config grouping
+           with a gemport-id and a reference to an interface.";
+        leaf interface {
+          type leafref {
+            path "../../../.."
+               + "/bbf-onu-if:interfaces"
+               + "/bbf-onu-if:interface"
+               + "/bbf-onu-if:name";
+          }
+          description
+            "The interface that this GPON Encapsulation Method
+             (GEM) port relates to.";
+        }
+        leaf gemport-id {
+          if-feature "bbf-onu-gemtcont:configurable-gemport-id";
+          type uint32;
+          description
+            "ID of GPON Encapsulation Method (GEM) port. When
+             configured this is the value which must actually be used
+             between the Optical Line Termination (OLT) device and
+             Optical Network Unit (ONU) device for this GEM port. For
+             GPON the value should be in [0..4095] and not conflicting
+             with the 'management-gemport-id', for XG-PON it should be
+             in [1023..65534] and for XGS-PON and NG-PON2 it should be
+             in [1021..65534].";
+          reference
+            "ITU-T G.984.3 Clause 5.5.5;
+             ITU-T G.987.3 Clause 6.4.4;
+             ITU-T G.9807.1 Clause C.6.1.5.8;
+             ITU-T G.989.3 Clause 6.1.5.8";
+        }
+      }
+    }
+    uses bbf-xpongemtcontc:tconts-gemports-state {
+      augment "xpongemtcont-state/tconts/tcont" {
+        description
+          "Augments each T-CONT state with an alloc-id.";
+        leaf actual-alloc-id {
+          type alloc-id;
+          description
+            "Transmission Container (T-CONT) Allocation Identifier
+             (Alloc-ID). This is the value which is actually used
+             between the Optical Line Termination (OLT) device and
+             Optical Network Unit (ONU) device for this T-CONT.";
+          reference
+            "ITU-T G.984.3 Clause 5.5.3;
+             ITU-T G.987.3 Clause 6.4.3;
+             ITU-T G.9807.1 Clause C.6.1.5.7;
+             ITU-T G.989.3 Clause 6.1.5.7";
+        }
+      }
+    }
+  }
+
+  // instance from template
+
+  augment "/bbf-onus:onus/bbf-onum:onu"
+        + "/bbf-onum:data-instance-from-template" {
+    description
+      "Intended for an ONU instance derived from template(s).
+
+       Augments the ONU instance's 'data' container with a
+       configuration list and a state list of T-CONTs and
+       a configuration list and a state list of GEM ports.";
+    uses bbf-xpongemtcontc:tconts-gemports-config {
+      augment "xpongemtcont/tconts/tcont" {
+        description
+          "Augments each T-CONT in the configuration grouping
+           with an alloc-id and a TM-root using a queue template.";
+        leaf alloc-id {
+          if-feature "bbf-onu-gemtcont:configurable-alloc-id";
+          type alloc-id;
+          description
+            "Transmission Container (T-CONT) Allocation Identifier
+             (Alloc-ID). When configured this is the value which must
+             actually be used between the Optical Line Termination
+             (OLT) device and Optical Network Unit (ONU) device for
+             this T-CONT. For GPON the value should be in [256..4095]
+             and for XG-PON, XGS-PON and NG-PON2 it should be in
+             [1024..16383].";
+          reference
+            "ITU-T G.984.3 Clause 5.5.3;
+             ITU-T G.987.3 Clause 6.4.3;
+             ITU-T G.9807.1 Clause C.6.1.5.7;
+             ITU-T G.989.3 Clause 6.1.5.7";
+        }
+        uses bbf-qos-tm-profc:tm-root {
+          augment "tm-root" {
+            description
+              "Augments the TM-root with traffic management data.";
+            uses "bbf-onu-qos-tm-prof:"
+               + "tc-id-2-queue-id-mapping-profile-ref";
+          }
+          augment "tm-root/children-type" {
+            description
+              "Augments the TM-root with the possibility to
+               reference a queue template.";
+            case queues-from-template {
+              if-feature "bbf-onu-qos-tm-prof:queue-templates and "
+                       + "bbf-onu-qos-tm:queue-template-in-tm-root";
+              description
+                "The child data nodes are a list of queues, however
+                 these queues are not explicitly configured. Instead
+                 a reference is provided to a template that contains
+                 the definition of queues to be created.
+
+                 The queues' state data is as for case 'queue',
+                 i.e., when queue statistics collection is enabled,
+                 then the state data will contain data statistics
+                 per queue. The 'queue-id' of the queues is the
+                 'queue-id' used in the template.";
+              uses bbf-onu-qos-tm-prof:queues-from-template;
+            }
+          }
+        }
+      }
+      augment "xpongemtcont/gemports/gemport" {
+        description
+          "Complements each GEM port in the config grouping
+           with a gemport-id and a reference to an interface.";
+        leaf interface {
+          type leafref {
+            path "../../../.."
+               + "/bbf-onu-if:interfaces"
+               + "/bbf-onu-if:interface"
+               + "/bbf-onu-if:name";
+          }
+          description
+            "The interface that this GPON Encapsulation Method
+             (GEM) port relates to.";
+        }
+        leaf gemport-id {
+          if-feature "bbf-onu-gemtcont:configurable-gemport-id";
+          type uint32;
+          description
+            "ID of GPON Encapsulation Method (GEM) port. When
+             configured this is the value which must actually be used
+             between the Optical Line Termination (OLT) device and
+             Optical Network Unit (ONU) device for this GEM port. For
+             GPON the value should be in [0..4095] and not conflicting
+             with the 'management-gemport-id', for XG-PON it should be
+             in [1023..65534] and for XGS-PON and NG-PON2 it should be
+             in [1021..65534].";
+          reference
+            "ITU-T G.984.3 Clause 5.5.5;
+             ITU-T G.987.3 Clause 6.4.4;
+             ITU-T G.9807.1 Clause C.6.1.5.8;
+             ITU-T G.989.3 Clause 6.1.5.8";
+        }
+      }
+    }
+    uses bbf-xpongemtcontc:tconts-gemports-state {
+      augment "xpongemtcont-state/tconts/tcont" {
+        description
+          "Augments each T-CONT state with an alloc-id.";
+        leaf actual-alloc-id {
+          type alloc-id;
+          description
+            "Transmission Container (T-CONT) Allocation Identifier
+             (Alloc-ID). This is the value which is actually used
+             between the Optical Line Termination (OLT) device and
+             Optical Network Unit (ONU) device for this T-CONT.";
+          reference
+            "ITU-T G.984.3 Clause 5.5.3;
+             ITU-T G.987.3 Clause 6.4.3;
+             ITU-T G.9807.1 Clause C.6.1.5.7;
+             ITU-T G.989.3 Clause 6.1.5.7";
+        }
+      }
+    }
+  }
+
+  // template
+
+  augment "/bbf-onus:onus/bbf-onum:template/bbf-onum:data" {
+    description
+      "Intended for an ONU template.
+
+       Augments the ONU template's 'data' container with a
+       configuration list of T-CONTs and a configuration list
+       of GEM ports.";
+    uses bbf-xpongemtcontc:tconts-gemports-config {
+      refine "xpongemtcont/gemports/gemport"
+           + "/downstream-aes-indicator" {
+        default "false";
+      }
+      refine "xpongemtcont/gemports/gemport"
+           + "/upstream-aes-indicator" {
+        default "false";
+      }
+      augment "xpongemtcont/tconts/tcont" {
+        description
+          "Augments each T-CONT in the configuration grouping
+           with a TM-root using explicitly configured queues.";
+        uses bbf-qos-tm-profc:tm-root {
+          augment "tm-root" {
+            description
+              "Augments the TM-root with traffic management data.";
+            uses "bbf-onu-qos-tm-prof:"
+               + "tc-id-2-queue-id-mapping-profile-ref";
+          }
+          augment "tm-root/children-type" {
+            description
+              "Augments the TM-root with the possibility to
+               explicitly configure queues.";
+            case queues {
+              description
+                "In this mode the T-CONT is explicitly configured
+                 with its own set of queues.";
+              uses bbf-qos-tm-profc:queues {
+                augment "queue" {
+                  description
+                    "Adds a reference to a Buffer Acceptance Control
+                     (BAC) entry to the queues.";
+                  uses bbf-onu-qos-tm-prof:bac-ref;
+                }
+              }
+            }
+          }
+        }
+      }
+      augment "xpongemtcont/gemports/gemport" {
+        description
+          "Complements each GEM port in the config grouping
+           with a gemport-id and a reference to an interface.";
+        leaf interface {
+          type leafref {
+            path "../../../.."
+               + "/bbf-onu-if:interfaces"
+               + "/bbf-onu-if:interface"
+               + "/bbf-onu-if:name";
+          }
+          description
+            "The interface that this GPON Encapsulation Method
+             (GEM) port relates to.";
+        }
+      }
+    }
+  }
+}
