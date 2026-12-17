@@ -1,5 +1,10 @@
 ## Broadband Forum YANG Modules
 
+### 2026-12-14: [TR-505 Issue 1](https://www.broadband-forum.org/technical/download/TR-505.pdf) ONU Management at Scale
+*Tag: [TR-505-v1.0.0](https://github.com/BroadbandForum/yang/tree/TR-505-v1.0.0)*
+
+TR-505 defines the YANG data models required to achieve ONU management at scale, complementing current standard YANG models with new models that implement optimization measures for the data nodes applicable to ONU devices.
+
 ### 2026-11-25: [TR-474 Issue 1](https://www.broadband-forum.org/technical/download/TR-474.pdf) Subscriber Session Steering
 *Tag: [TR-474-v1.0.0](https://github.com/BroadbandForum/yang/tree/TR-474-v1.0.0)*
 
